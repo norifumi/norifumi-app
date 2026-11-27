@@ -12,6 +12,7 @@ import {
   type DaySchedule,
 } from "./schedule";
 import { useGomiLog, type GomiLog, type LogEntry } from "./use-gomi-log";
+import GomiSearch from "./gomi-search";
 
 const AREA_KEY = "gomi:area";
 const AREA_EVENT = "gomi:area-change";
@@ -137,6 +138,8 @@ function TodayView({ area, today, passed }: { area: Area; today: string; passed:
           <Badges schedule={getSchedule(area, tomorrow)} />
         </div>
       </section>
+
+      <GomiSearch area={area} today={today} />
 
       <section aria-labelledby="week-heading">
         <h2 id="week-heading" className="mb-2 text-sm font-semibold text-zinc-600 dark:text-zinc-400">

@@ -50,3 +50,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=（anon / publishable キー）
 ```
 
 `NEXT_PUBLIC_` の値はビルド時に埋め込まれるため、Vercel で設定・変更した後は再デプロイが必要です。
+
+## 分別検索のデータ更新
+
+「このごみ、いつ出せる？」は那須塩原市「ごみ分別一覧」（Excel）から生成した `app/gomi/bunbetsu.json` を使います。
+市が一覧を更新したら、手順は `scripts/import-bunbetsu.mjs` 冒頭のコメントを参照して再生成してください。

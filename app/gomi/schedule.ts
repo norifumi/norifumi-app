@@ -195,6 +195,7 @@ const SCHEDULE: Record<Area, Map<string, CategoryId[]>> = {
 };
 
 const COVERED_MONTHS = new Set(Object.keys(RAW.A));
+const LAST_MONTH = [...COVERED_MONTHS].sort().at(-1)!;
 
 export type DaySchedule =
   | { status: "collect"; categories: Category[] }
@@ -207,6 +208,26 @@ export function getSchedule(area: Area, dateKey: string): DaySchedule {
   const ids = SCHEDULE[area].get(dateKey);
   if (!ids) return { status: "none" };
   return { status: "collect", categories: ids.map((id) => CATEGORIES[id]) };
+}
+
+/** from 以降（from を含む）で category を収集する日を最大 count 件返す。登録済みの範囲だけを探す */
+export function nextCollectionDates(
+  area: Area,
+  category: CategoryId,
+  from: string,
+  count: number,
+): string[] {
+  const result: string[] = [];
+  for (let d = from; result.length < count; d = addDays(d, 1)) {
+    const s = getSchedule(area, d);
+    if (s.status === "unknown") {
+      // 登録範囲より前なら先へ進み、後ろなら打ち切る
+      if (d.slice(0, 7) > LAST_MONTH) break;
+      continue;
+    }
+    if (s.status === "collect" && s.categories.some((c) => c.id === category)) result.push(d);
+  }
+  return result;
 }
 
 export const DEADLINE = { hour: 8, minute: 30 };
