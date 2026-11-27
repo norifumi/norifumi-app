@@ -34,3 +34,19 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## ゴミ出し記録（Supabase）の設定
+
+「ゴミ出しできた！」の記録は Supabase に保存します。端末ごとに匿名ユーザーとしてサインインし、
+Row Level Security で自分の記録だけを読み書きできます。環境変数が未設定の場合、記録ボタンは表示されません。
+
+1. Supabase の SQL Editor で `supabase/migrations/20261127000000_create_gomi_logs.sql` を実行する
+2. Authentication → Sign In / Providers で **Allow anonymous sign-ins** を有効にする
+3. Project Settings → API の値を環境変数に設定する（ローカルは `.env.local`、本番は Vercel の Environment Variables）
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=（anon / publishable キー）
+```
+
+`NEXT_PUBLIC_` の値はビルド時に埋め込まれるため、Vercel で設定・変更した後は再デプロイが必要です。

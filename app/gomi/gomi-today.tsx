@@ -11,6 +11,7 @@ import {
   type Area,
   type DaySchedule,
 } from "./schedule";
+import { useGomiLog, type GomiLog, type LogEntry } from "./use-gomi-log";
 
 const AREA_KEY = "gomi:area";
 const AREA_EVENT = "gomi:area-change";
@@ -72,6 +73,14 @@ export default function GomiToday() {
   }
 
   const [today, passed] = clock.split("|");
+  return <TodayView area={area} today={today} passed={passed === "1"} />;
+}
+
+const HISTORY_DAYS = 14;
+
+function TodayView({ area, today, passed }: { area: Area; today: string; passed: boolean }) {
+  const log = useGomiLog(addDays(today, -(HISTORY_DAYS - 1)));
+  const todaySchedule = getSchedule(area, today);
   const tomorrow = addDays(today, 1);
   const upcoming = Array.from({ length: 6 }, (_, i) => addDays(today, i + 2));
 
@@ -100,7 +109,21 @@ export default function GomiToday() {
         <h2 id="today-heading" className="text-sm font-semibold text-emerald-800 dark:text-emerald-400">
           今日 {formatDate(today)}
         </h2>
-        <TodayBody schedule={getSchedule(area, today)} passed={passed === "1"} />
+        <TodayBody schedule={todaySchedule} passed={passed} />
+        {todaySchedule.status === "collect" && (
+          <RecordButton
+            log={log}
+            entry={log.status === "ready" ? log.entries.get(today) : undefined}
+            onRecord={() => {
+              if (log.status === "ready") {
+                void log.record(today, area, todaySchedule.categories.map((c) => c.id));
+              }
+            }}
+            onUndo={() => {
+              if (log.status === "ready") void log.undo(today);
+            }}
+          />
+        )}
       </section>
 
       <section
@@ -130,7 +153,103 @@ export default function GomiToday() {
           ))}
         </ul>
       </section>
+
+      <History area={area} today={today} log={log} />
     </div>
+  );
+}
+
+function formatTime(iso: string): string {
+  return new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+function RecordButton({
+  log,
+  entry,
+  onRecord,
+  onUndo,
+}: {
+  log: GomiLog;
+  entry: LogEntry | undefined;
+  onRecord: () => void;
+  onUndo: () => void;
+}) {
+  if (log.status === "disabled") return null;
+  if (log.status === "loading") {
+    return <p className="mt-4 text-sm text-zinc-500">記録を読み込み中…</p>;
+  }
+  if (log.status === "error") {
+    return (
+      <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
+        記録を保存・読み込みできませんでした（{log.message}）。ページを再読み込みしてください。
+      </p>
+    );
+  }
+  if (entry) {
+    return (
+      <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-emerald-100 px-4 py-3 dark:bg-emerald-950">
+        <span className="font-bold text-emerald-800 dark:text-emerald-300">
+          ✓ ゴミ出しできました（{formatTime(entry.createdAt)}）
+        </span>
+        <button
+          type="button"
+          onClick={onUndo}
+          disabled={log.saving}
+          className="shrink-0 text-sm text-zinc-600 underline underline-offset-2 disabled:opacity-50 dark:text-zinc-400"
+        >
+          取り消す
+        </button>
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onRecord}
+      disabled={log.saving}
+      className="mt-4 w-full rounded-xl bg-emerald-700 py-3 text-lg font-bold text-white transition-colors hover:bg-emerald-800 disabled:opacity-60"
+    >
+      {log.saving ? "記録中…" : "ゴミ出しできた！"}
+    </button>
+  );
+}
+
+function History({ area, today, log }: { area: Area; today: string; log: GomiLog }) {
+  if (log.status !== "ready") return null;
+  const days = Array.from({ length: HISTORY_DAYS }, (_, i) => addDays(today, -i)).filter(
+    (d) => getSchedule(area, d).status === "collect" || log.entries.has(d),
+  );
+  const done = days.filter((d) => log.entries.has(d)).length;
+
+  return (
+    <section aria-labelledby="history-heading">
+      <h2 id="history-heading" className="mb-2 text-sm font-semibold text-zinc-600 dark:text-zinc-400">
+        最近の記録（過去{HISTORY_DAYS}日間：{done}/{days.length}回）
+      </h2>
+      <ul className="divide-y divide-zinc-200 rounded-2xl border border-zinc-300 bg-white dark:divide-zinc-800 dark:border-zinc-700 dark:bg-zinc-900">
+        {days.map((d) => (
+          <li key={d} className="flex items-center gap-3 px-4 py-2.5">
+            <span className="w-28 shrink-0 text-sm text-zinc-600 dark:text-zinc-400">
+              {formatDate(d)}
+            </span>
+            <span className="flex-1">
+              <Badges schedule={getSchedule(area, d)} />
+            </span>
+            {log.entries.has(d) ? (
+              <span className="shrink-0 text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                ✓ 出した
+              </span>
+            ) : (
+              <span className="shrink-0 text-sm text-zinc-400">{d === today ? "まだ" : "—"}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
