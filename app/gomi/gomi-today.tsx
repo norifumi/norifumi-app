@@ -13,6 +13,7 @@ import {
 } from "./schedule";
 import { useGomiLog, type GomiLog, type LogEntry } from "./use-gomi-log";
 import GomiSearch from "./gomi-search";
+import CalendarSubscribe from "./calendar-subscribe";
 
 const AREA_KEY = "gomi:area";
 const AREA_EVENT = "gomi:area-change";
@@ -158,6 +159,8 @@ function TodayView({ area, today, passed }: { area: Area; today: string; passed:
       </section>
 
       <History area={area} today={today} log={log} />
+
+      <CalendarSubscribe area={area} />
     </div>
   );
 }

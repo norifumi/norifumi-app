@@ -210,6 +210,13 @@ export function getSchedule(area: Area, dateKey: string): DaySchedule {
   return { status: "collect", categories: ids.map((id) => CATEGORIES[id]) };
 }
 
+/** 登録済みの全収集日（日付順） */
+export function allCollectionDays(area: Area): { date: string; categories: Category[] }[] {
+  return [...SCHEDULE[area].entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, ids]) => ({ date, categories: ids.map((id) => CATEGORIES[id]) }));
+}
+
 /** from 以降（from を含む）で category を収集する日を最大 count 件返す。登録済みの範囲だけを探す */
 export function nextCollectionDates(
   area: Area,
