@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "おみくじ",
-  description: "ボタンひとつで今日の運勢を占えるおみくじアプリ",
+  title: "今日のゴミ出し",
+  description: "那須塩原市の一人暮らし学生向け、ゴミ出し忘れ防止アプリ",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
